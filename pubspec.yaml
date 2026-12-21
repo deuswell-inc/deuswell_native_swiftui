@@ -1,0 +1,35 @@
+name: deuswell_native_swiftui
+description: Genuine native iOS SwiftUI and UIKit components for Flutter with iOS 26+ Liquid Glass effects, haptics, scroll edge effects, and automatic iOS 15+ fallbacks.
+version: 0.1.0
+topics:
+  - swiftui
+  - ios
+  - liquid-glass
+  - cupertino
+  - widgets
+
+environment:
+  sdk: ^3.14.0
+  flutter: '>=3.3.0'
+
+dependencies:
+  cupertino_ui: ^1.1.8
+  flutter:
+    sdk: flutter
+  meta: ^1.19.0
+  plugin_platform_interface: ^2.0.2
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+  pigeon: ^29.0.1
+
+flutter:
+  plugin:
+    platforms:
+      android:
+        package: com.deuswell.deuswell_native_swiftui
+        pluginClass: DeuswellNativeSwiftuiPlugin
+      ios:
+        pluginClass: DeuswellNativeSwiftuiPlugin
