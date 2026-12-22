@@ -403,6 +403,7 @@ class DeusNativeScaffold extends StatefulWidget {
     this.backgroundColor,
     this.extendBodyBehindBars = true,
     this.minimizeTabBarOnScroll = true,
+    this.onTabBarMinimizedChanged,
     this.scrollEdgeEffect = true,
   });
 
@@ -412,6 +413,7 @@ class DeusNativeScaffold extends StatefulWidget {
   final Color? backgroundColor;
   final bool extendBodyBehindBars;
   final bool minimizeTabBarOnScroll;
+  final ValueChanged<bool>? onTabBarMinimizedChanged;
 
   /// When `true` (default), renders a native UIKit `UIVisualEffectView` soft
   /// Scroll Edge Effect wash behind both the floating navigation bar and tab bar.
@@ -439,11 +441,16 @@ class _DeusNativeScaffoldState extends State<DeusNativeScaffold> {
     final delta = notification.scrollDelta ?? 0;
     final pixels = notification.metrics.pixels;
     if (pixels <= 8) {
-      if (_minimized) setState(() => _minimized = false);
+      if (_minimized) {
+        setState(() => _minimized = false);
+        widget.onTabBarMinimizedChanged?.call(false);
+      }
     } else if (delta > 3 && pixels > 24 && !_minimized) {
       setState(() => _minimized = true);
+      widget.onTabBarMinimizedChanged?.call(true);
     } else if (delta < -3 && _minimized) {
       setState(() => _minimized = false);
+      widget.onTabBarMinimizedChanged?.call(false);
     }
     return false;
   }

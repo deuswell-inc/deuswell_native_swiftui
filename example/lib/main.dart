@@ -62,6 +62,34 @@ class _ShowcaseHomePageState extends State<ShowcaseHomePage> {
   DeusNativeCapabilities? _capabilities;
   DeusNativeTabBarStyle _tabBarStyle = DeusNativeTabBarStyle.withSearchButton;
   bool _quickActionsOpen = false;
+  bool _tabBarMinimized = false;
+
+  static const DeusNativeTabAccessory _demoAccessory = DeusNativeTabAccessory(
+    title: 'Now Playing',
+    subtitle: 'Deep Focus — Track 3',
+    systemImage: 'music.note',
+    trailingSystemImage: 'play.fill',
+  );
+
+  double _quickActionBottomInset(BuildContext context) {
+    final safeBottom = MediaQuery.paddingOf(context).bottom;
+    final hasAccessory = _tabBarStyle == DeusNativeTabBarStyle.withAccessory ||
+        _tabBarStyle == DeusNativeTabBarStyle.withAccessoryAndSearch;
+    if (hasAccessory) {
+      if (_tabBarMinimized) {
+        // Minimized player/input row: [active tab circle] [accessory] [+] (50pt + 2pt)
+        return safeBottom + 60;
+      }
+      // Expanded: tabs pill (62pt) + spacing (8pt) + accessory (50pt / 44pt) + 2pt
+      final accessoryHeight = _demoAccessory.isInput ? 44.0 : 50.0;
+      return safeBottom + 62 + 8 + accessoryHeight + 10;
+    }
+    if (_tabBarStyle == DeusNativeTabBarStyle.compactPill && !_tabBarMinimized) {
+      return safeBottom + 66;
+    }
+    // Standard / withSearchButton expanded (62pt + 2pt) or minimized pair pill (54+8+2)
+    return safeBottom + 72;
+  }
 
   @override
   void initState() {
@@ -97,11 +125,13 @@ class _ShowcaseHomePageState extends State<ShowcaseHomePage> {
         .where((e) => e.category == activeCategory)
         .toList();
     final secondary = CupertinoColors.secondaryLabel.resolveFrom(context);
-    final cardBg = CupertinoColors.secondarySystemGroupedBackground.resolveFrom(
-      context,
-    );
+    final scaffoldBg = widget.isDark
+        ? const Color(0xFF202125)
+        : const Color(0xFFF2F2F7);
 
     return DeusNativeScaffold(
+      backgroundColor: scaffoldBg,
+      onTabBarMinimizedChanged: (m) => setState(() => _tabBarMinimized = m),
       navigationBar: DeusNativeNavigationBar(
         title: activeCategory.label,
         leadingActions: [
@@ -152,12 +182,7 @@ class _ShowcaseHomePageState extends State<ShowcaseHomePage> {
         style: _tabBarStyle,
         selectedIndex: _tabIndex,
         searchSystemImage: _quickActionsOpen ? 'xmark' : 'plus',
-        accessory: const DeusNativeTabAccessory(
-          title: 'Now Playing',
-          subtitle: 'Deep Focus — Track 3',
-          systemImage: 'music.note',
-          trailingSystemImage: 'play.fill',
-        ),
+        accessory: _demoAccessory,
         onSearchTap: () => setState(() => _quickActionsOpen = !_quickActionsOpen),
         items: const [
           DeusNativeTabItem(
@@ -213,42 +238,41 @@ class _ShowcaseHomePageState extends State<ShowcaseHomePage> {
                     ),
                   ),
                 ),
-                Container(
-                  padding: const EdgeInsets.all(10),
-                  margin: const EdgeInsets.only(bottom: 18),
-                  decoration: BoxDecoration(
-                    color: cardBg,
-                    borderRadius: BorderRadius.circular(14),
-                  ),
-                  child: DeusNativeSegmentedControl(
-                    selectedId: _tabBarStyle.name,
-                    options: const [
-                      DeusNativePickerOption(id: 'standard', label: 'Std'),
-                      DeusNativePickerOption(
-                        id: 'withSearchButton',
-                        label: 'Search',
-                      ),
-                      DeusNativePickerOption(
-                        id: 'withAccessory',
-                        label: 'Player',
-                      ),
-                      DeusNativePickerOption(
-                        id: 'withAccessoryAndSearch',
-                        label: 'P+S',
-                      ),
-                      DeusNativePickerOption(
-                        id: 'compactPill',
-                        label: 'Pill',
-                      ),
-                    ],
-                    onChanged: (id) {
-                      setState(() {
-                        _tabBarStyle = DeusNativeTabBarStyle.values.firstWhere(
-                          (e) => e.name == id,
-                          orElse: () => DeusNativeTabBarStyle.standard,
-                        );
-                      });
-                    },
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 18),
+                  child: _buildSurfaceCard(
+                    isDark: widget.isDark,
+                    padding: const EdgeInsets.all(10),
+                    child: DeusNativeSegmentedControl(
+                      selectedId: _tabBarStyle.name,
+                      options: const [
+                        DeusNativePickerOption(id: 'standard', label: 'Std'),
+                        DeusNativePickerOption(
+                          id: 'withSearchButton',
+                          label: 'Search',
+                        ),
+                        DeusNativePickerOption(
+                          id: 'withAccessory',
+                          label: 'Player',
+                        ),
+                        DeusNativePickerOption(
+                          id: 'withAccessoryAndSearch',
+                          label: 'P+S',
+                        ),
+                        DeusNativePickerOption(
+                          id: 'compactPill',
+                          label: 'Pill',
+                        ),
+                      ],
+                      onChanged: (id) {
+                        setState(() {
+                          _tabBarStyle = DeusNativeTabBarStyle.values.firstWhere(
+                            (e) => e.name == id,
+                            orElse: () => DeusNativeTabBarStyle.standard,
+                          );
+                        });
+                      },
+                    ),
                   ),
                 ),
               ],
@@ -263,11 +287,9 @@ class _ShowcaseHomePageState extends State<ShowcaseHomePage> {
                   ),
                 ),
               ),
-              Container(
-                decoration: BoxDecoration(
-                  color: cardBg,
-                  borderRadius: BorderRadius.circular(16),
-                ),
+              _buildSurfaceCard(
+                isDark: widget.isDark,
+                padding: EdgeInsets.zero,
                 child: Column(
                   children: [
                     for (var i = 0; i < entries.length; i++) ...[
@@ -275,9 +297,12 @@ class _ShowcaseHomePageState extends State<ShowcaseHomePage> {
                         Container(
                           margin: const EdgeInsets.only(left: 56),
                           height: 0.5,
-                          color: CupertinoColors.separator.resolveFrom(context),
+                          color: CupertinoColors.separator
+                              .resolveFrom(context)
+                              .withValues(alpha: 0.5),
                         ),
                       CupertinoListTile(
+                        backgroundColor: const Color(0x00000000),
                         padding: const EdgeInsets.symmetric(
                           horizontal: 14,
                           vertical: 12,
@@ -323,16 +348,11 @@ class _ShowcaseHomePageState extends State<ShowcaseHomePage> {
                   onTap: () => setState(() => _quickActionsOpen = false),
                   child: ColoredBox(
                     color: CupertinoColors.black.withValues(alpha: 0.35),
-                    child: Padding(
+                    child: AnimatedPadding(
+                      duration: const Duration(milliseconds: 280),
+                      curve: Curves.easeOutCubic,
                       padding: EdgeInsets.only(
-                        bottom: MediaQuery.paddingOf(context).bottom +
-                            ((_tabBarStyle ==
-                                        DeusNativeTabBarStyle.withAccessory ||
-                                    _tabBarStyle ==
-                                        DeusNativeTabBarStyle
-                                            .withAccessoryAndSearch)
-                                ? 124
-                                : 74),
+                        bottom: _quickActionBottomInset(context),
                       ),
                       child: _quickActionsOpen
                           ? DeusNativeQuickActionOverlay(
@@ -445,6 +465,42 @@ class _ShowcaseHomePageState extends State<ShowcaseHomePage> {
           ),
         ],
       ),
+    );
+  }
+
+  Widget _buildSurfaceCard({
+    required bool isDark,
+    required EdgeInsetsGeometry padding,
+    required Widget child,
+  }) {
+    return Container(
+      padding: padding,
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: isDark
+              ? const [Color(0xFF33353C), Color(0xFF2E3038)]
+              : const [Color(0xFFFFFFFF), Color(0xFFFCFCFE)],
+        ),
+        borderRadius: BorderRadius.circular(22),
+        border: Border.all(
+          color: isDark
+              ? const Color(0x0EFFFFFF)
+              : const Color(0x0C000000),
+          width: 0.5,
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: isDark
+                ? const Color(0x24000000)
+                : const Color(0x0C000000),
+            blurRadius: isDark ? 6 : 8,
+            offset: const Offset(0, 2),
+          ),
+        ],
+      ),
+      child: child,
     );
   }
 }
