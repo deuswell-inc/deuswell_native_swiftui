@@ -71,6 +71,8 @@ struct NativeLiquidTabBarSwiftUIView: View {
   }
 
   @Namespace private var glassNamespace
+  @Namespace private var lensNamespace
+  @State private var isDraggingTabs = false
 
   var body: some View {
     deusGlassContainer {
@@ -266,7 +268,7 @@ struct NativeLiquidTabBarSwiftUIView: View {
         }
       }
       .padding(.horizontal, 12)
-      .frame(height: 44)
+      .frame(height: model.minimized ? 50 : 44)
       .frame(maxWidth: .infinity)
       .glassCapsuleBackground()
     } else {
@@ -334,12 +336,20 @@ struct NativeLiquidTabBarSwiftUIView: View {
           let isSelected = index == model.selectedIndex
           Button {
             if model.selectedIndex != index {
-              model.selectedIndex = index
+              withAnimation(.spring(response: 0.34, dampingFraction: 0.72)) {
+                isDraggingTabs = true
+                model.selectedIndex = index
+              }
               NativeHaptics.selection()
               model.emit("onSelected", [
                 "index": index,
                 "id": item.id,
               ])
+              DispatchQueue.main.asyncAfter(deadline: .now() + 0.28) {
+                withAnimation(.spring(response: 0.30, dampingFraction: 0.80)) {
+                  isDraggingTabs = false
+                }
+              }
             }
           } label: {
             VStack(spacing: 2) {
@@ -352,15 +362,15 @@ struct NativeLiquidTabBarSwiftUIView: View {
               }
             }
             .foregroundColor(isSelected ? (model.tint ?? .accentColor) : .primary)
+            .scaleEffect(isSelected && isDraggingTabs ? 1.08 : 1.0)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .background(
-              isSelected
-                ? Color.primary.opacity(0.09)
-                : Color.clear,
-              in: Capsule()
-            )
-            .scaleEffect(isSelected ? 1.02 : 1.0)
-            .animation(.spring(response: 0.24, dampingFraction: 0.8), value: isSelected)
+            .background {
+              if isSelected {
+                tabSelectionLens
+                  .matchedGeometryEffect(id: "active_tab_lens", in: lensNamespace)
+              }
+            }
+            .contentShape(Capsule())
           }
           .buttonStyle(.plain)
         }
@@ -370,12 +380,17 @@ struct NativeLiquidTabBarSwiftUIView: View {
       .simultaneousGesture(
         DragGesture(minimumDistance: 6)
           .onChanged { value in
+            if !isDraggingTabs {
+              withAnimation(.spring(response: 0.22, dampingFraction: 0.74)) {
+                isDraggingTabs = true
+              }
+            }
             let count = model.items.count
             guard count > 0, geo.size.width > 0 else { return }
             let ratio = max(0, min(0.9999, value.location.x / geo.size.width))
             let idx = Int(ratio * CGFloat(count))
             if idx != model.selectedIndex {
-              withAnimation(.spring(response: 0.24, dampingFraction: 0.8)) {
+              withAnimation(.spring(response: 0.30, dampingFraction: 0.74)) {
                 model.selectedIndex = idx
               }
               NativeHaptics.selection()
@@ -385,10 +400,35 @@ struct NativeLiquidTabBarSwiftUIView: View {
               ])
             }
           }
+          .onEnded { _ in
+            withAnimation(.spring(response: 0.30, dampingFraction: 0.80)) {
+              isDraggingTabs = false
+            }
+          }
       )
     }
     .frame(height: isCompactPill ? 56 : 58)
     .glassCapsuleBackground()
+  }
+
+  @ViewBuilder
+  private var tabSelectionLens: some View {
+    if isDraggingTabs {
+      if #available(iOS 26.0, *) {
+        // Real iOS 26+ Liquid Glass lens ONLY while tapping/dragging so rest state
+        // stays 100% identical to minimizedLeftPairPill & the + button in Light/Dark.
+        Color.clear
+          .glassEffect(.clear.interactive(), in: Capsule())
+          .scaleEffect(x: 1.18, y: 1.16)
+      } else {
+        Capsule()
+          .fill(Color.primary.opacity(0.14))
+          .scaleEffect(x: 1.12, y: 1.10)
+      }
+    } else {
+      Capsule()
+        .fill(Color.primary.opacity(0.09))
+    }
   }
 
   private var searchCircleButton: some View {
@@ -408,6 +448,184 @@ struct NativeLiquidTabBarSwiftUIView: View {
         .glassCircleBackground()
     }
     .buttonStyle(.plain)
+  }
+}
+
+// MARK: - Genuine iOS 26+ UISegmentedControl Liquid Glass Tab Pill
+
+@available(iOS 26.0, *)
+private final class TallLiquidSegmentedControl: UISegmentedControl {
+  var targetHeight: CGFloat
+
+  init(targetHeight: CGFloat) {
+    self.targetHeight = targetHeight
+    super.init(frame: .zero)
+  }
+
+  required init?(coder: NSCoder) {
+    self.targetHeight = 58
+    super.init(coder: coder)
+  }
+
+  override var intrinsicContentSize: CGSize {
+    var size = super.intrinsicContentSize
+    size.height = targetHeight
+    return size
+  }
+}
+
+@available(iOS 26.0, *)
+private struct DeusLiquidSegmentedTabBar: UIViewRepresentable {
+  let items: [NativeTabItemModel]
+  let selectedIndex: Int
+  let compact: Bool
+  let tint: Color?
+  let onSelected: (Int, String) -> Void
+
+  func makeCoordinator() -> Coordinator {
+    Coordinator(onSelected: onSelected)
+  }
+
+  func makeUIView(context: Context) -> TallLiquidSegmentedControl {
+    let control = TallLiquidSegmentedControl(targetHeight: compact ? 56 : 58)
+    control.addTarget(
+      context.coordinator,
+      action: #selector(Coordinator.valueChanged(_:)),
+      for: .valueChanged
+    )
+    updateControl(control, coordinator: context.coordinator)
+    return control
+  }
+
+  func updateUIView(_ control: TallLiquidSegmentedControl, context: Context) {
+    control.targetHeight = compact ? 56 : 58
+    context.coordinator.onSelected = onSelected
+    updateControl(control, coordinator: context.coordinator)
+  }
+
+  func sizeThatFits(
+    _ proposal: ProposedViewSize,
+    uiView: TallLiquidSegmentedControl,
+    context: Context
+  ) -> CGSize? {
+    CGSize(
+      width: proposal.width ?? uiView.intrinsicContentSize.width,
+      height: compact ? 56 : 58
+    )
+  }
+
+  private func updateControl(_ control: UISegmentedControl, coordinator: Coordinator) {
+    let traits = control.traitCollection
+    let activeColor = (tint.map { UIColor($0) } ?? UIColor.systemBlue).resolvedColor(with: traits)
+    let inactiveColor = UIColor.label.resolvedColor(with: traits)
+    let signature = items.map { "\($0.id)|\($0.title)|\($0.systemImage)" }
+      .joined(separator: ";") + "#compact:\(compact)#sel:\(selectedIndex)#tint:\(tint?.description ?? "")#style:\(traits.userInterfaceStyle.rawValue)"
+
+    let needsRebuild = coordinator.itemIds != items.map { $0.id } ||
+      coordinator.lastCompact != compact
+
+    if needsRebuild {
+      coordinator.itemIds = items.map { $0.id }
+      coordinator.lastCompact = compact
+      control.removeAllSegments()
+      for (index, item) in items.enumerated() {
+        let isSelected = index == selectedIndex
+        let img = Self.renderTabSegmentImage(
+          title: item.title,
+          systemImage: item.systemImage,
+          compact: compact,
+          color: isSelected ? activeColor : inactiveColor
+        )
+        control.insertSegment(with: img, at: index, animated: false)
+      }
+      coordinator.lastSignature = signature
+    } else if signature != coordinator.lastSignature {
+      coordinator.lastSignature = signature
+      // Update images in place so UISegmentedControl keeps its smooth Liquid Glass slide animation.
+      for (index, item) in items.enumerated() {
+        let isSelected = index == selectedIndex
+        let img = Self.renderTabSegmentImage(
+          title: item.title,
+          systemImage: item.systemImage,
+          compact: compact,
+          color: isSelected ? activeColor : inactiveColor
+        )
+        control.setImage(img, forSegmentAt: index)
+      }
+    }
+
+    // Match minimizedLeftPairPill's exact `Color.primary.opacity(0.09)` selection pill.
+    control.selectedSegmentTintColor = UIColor.label.resolvedColor(with: traits).withAlphaComponent(0.09)
+
+    if items.indices.contains(selectedIndex), control.selectedSegmentIndex != selectedIndex {
+      control.selectedSegmentIndex = selectedIndex
+    }
+  }
+
+  private static func renderTabSegmentImage(
+    title: String,
+    systemImage: String,
+    compact: Bool,
+    color: UIColor
+  ) -> UIImage {
+    let symbolConfig = UIImage.SymbolConfiguration(
+      pointSize: compact ? 18 : 16,
+      weight: .medium
+    )
+    let symbol = UIImage(systemName: systemImage, withConfiguration: symbolConfig)?
+      .withTintColor(color, renderingMode: .alwaysOriginal)
+
+    if compact {
+      return symbol ?? UIImage()
+    }
+
+    let font = UIFont.systemFont(ofSize: 9.5, weight: .semibold)
+    let attrs: [NSAttributedString.Key: Any] = [
+      .font: font,
+      .foregroundColor: color,
+    ]
+    let textSize = (title as NSString).size(withAttributes: attrs)
+    // Fixed vertical boxes ensure EVERY SF Symbol and label share the exact
+    // same baseline across all tabs regardless of individual symbol heights.
+    let iconBoxHeight: CGFloat = 22
+    let spacing: CGFloat = 2
+    let labelBoxHeight: CGFloat = ceil(textSize.height)
+    let iconWidth = symbol?.size.width ?? 20
+    let width = max(iconWidth, ceil(textSize.width)) + 6
+    let height = iconBoxHeight + spacing + labelBoxHeight
+
+    let format = UIGraphicsImageRendererFormat.default()
+    format.opaque = false
+    let renderer = UIGraphicsImageRenderer(size: CGSize(width: width, height: height), format: format)
+    let rendered = renderer.image { _ in
+      if let symbol {
+        let iconSize = symbol.size
+        let iconX = (width - iconSize.width) / 2
+        let iconY = (iconBoxHeight - iconSize.height) / 2
+        symbol.draw(in: CGRect(x: iconX, y: iconY, width: iconSize.width, height: iconSize.height))
+      }
+      let textX = (width - textSize.width) / 2
+      let textY = iconBoxHeight + spacing
+      (title as NSString).draw(at: CGPoint(x: textX, y: textY), withAttributes: attrs)
+    }
+    return rendered.withRenderingMode(.alwaysOriginal)
+  }
+
+  final class Coordinator: NSObject {
+    var onSelected: (Int, String) -> Void
+    var itemIds: [String] = []
+    var lastCompact: Bool = false
+    var lastSignature: String = ""
+
+    init(onSelected: @escaping (Int, String) -> Void) {
+      self.onSelected = onSelected
+    }
+
+    @objc func valueChanged(_ sender: UISegmentedControl) {
+      let idx = sender.selectedSegmentIndex
+      guard itemIds.indices.contains(idx) else { return }
+      onSelected(idx, itemIds[idx])
+    }
   }
 }
 

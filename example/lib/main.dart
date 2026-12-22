@@ -64,12 +64,25 @@ class _ShowcaseHomePageState extends State<ShowcaseHomePage> {
   bool _quickActionsOpen = false;
   bool _tabBarMinimized = false;
 
-  static const DeusNativeTabAccessory _demoAccessory = DeusNativeTabAccessory(
+  static const DeusNativeTabAccessory _playerAccessory = DeusNativeTabAccessory(
     title: 'Now Playing',
     subtitle: 'Deep Focus — Track 3',
     systemImage: 'music.note',
     trailingSystemImage: 'play.fill',
   );
+
+  static const DeusNativeTabAccessory _inputAccessory = DeusNativeTabAccessory(
+    title: '',
+    systemImage: 'sparkles',
+    trailingSystemImage: 'arrow.up.circle.fill',
+    isInput: true,
+    placeholder: 'Posez votre question...',
+  );
+
+  DeusNativeTabAccessory get _activeAccessory =>
+      _tabBarStyle == DeusNativeTabBarStyle.withAccessoryAndSearch
+          ? _inputAccessory
+          : _playerAccessory;
 
   double _quickActionBottomInset(BuildContext context) {
     final safeBottom = MediaQuery.paddingOf(context).bottom;
@@ -80,15 +93,15 @@ class _ShowcaseHomePageState extends State<ShowcaseHomePage> {
         // Minimized player/input row: [active tab circle] [accessory] [+] (50pt + 2pt)
         return safeBottom + 60;
       }
-      // Expanded: tabs pill (62pt) + spacing (8pt) + accessory (50pt / 44pt) + 2pt
-      final accessoryHeight = _demoAccessory.isInput ? 44.0 : 50.0;
-      return safeBottom + 62 + 8 + accessoryHeight + 10;
+      // Expanded: tabs pill (58pt) + spacing (8pt) + accessory (50pt / 44pt) + 2pt
+      final accessoryHeight = _activeAccessory.isInput ? 44.0 : 50.0;
+      return safeBottom + 58 + 8 + accessoryHeight + 10;
     }
     if (_tabBarStyle == DeusNativeTabBarStyle.compactPill && !_tabBarMinimized) {
       return safeBottom + 66;
     }
-    // Standard / withSearchButton expanded (62pt + 2pt) or minimized pair pill (54+8+2)
-    return safeBottom + 72;
+    // Standard / withSearchButton expanded (58pt + 2pt) or minimized pair pill (54+8+2)
+    return safeBottom + 68;
   }
 
   @override
@@ -182,7 +195,15 @@ class _ShowcaseHomePageState extends State<ShowcaseHomePage> {
         style: _tabBarStyle,
         selectedIndex: _tabIndex,
         searchSystemImage: _quickActionsOpen ? 'xmark' : 'plus',
-        accessory: _demoAccessory,
+        accessory: _activeAccessory,
+        onAccessorySubmit: (text) async {
+          await DeusNativeAlertDialog.show(
+            context,
+            title: 'Message envoyé',
+            message: text,
+            actions: const [DeusNativeMenuItem(id: 'ok', title: 'OK')],
+          );
+        },
         onSearchTap: () => setState(() => _quickActionsOpen = !_quickActionsOpen),
         items: const [
           DeusNativeTabItem(
