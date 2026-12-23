@@ -972,6 +972,75 @@ class _ComponentDetailPageState extends State<ComponentDetailPage> {
           ],
           onSelect: (id) => _log('NavStack → $id'),
         );
+      case 'toast':
+        return Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            DeusNativeButton(
+              label: 'Succès',
+              systemImage: 'checkmark.circle.fill',
+              style: DeusNativeButtonStyle.tinted,
+              onPressed: () {
+                DeusNativeToast.show(
+                  context,
+                  message: 'Aliment enregistré',
+                  style: DeusNativeToastStyle.success,
+                  actionLabel: 'Annuler',
+                  onAction: () => _log('Toast → Annuler'),
+                );
+                _log('Toast succès');
+              },
+            ),
+            DeusNativeButton(
+              label: 'Info',
+              systemImage: 'info.circle.fill',
+              style: DeusNativeButtonStyle.tinted,
+              onPressed: () {
+                DeusNativeToast.show(
+                  context,
+                  message: 'Synchronisation en cours…',
+                );
+                _log('Toast info');
+              },
+            ),
+            DeusNativeButton(
+              label: 'Erreur',
+              systemImage: 'xmark.octagon.fill',
+              style: DeusNativeButtonStyle.tinted,
+              onPressed: () {
+                DeusNativeToast.show(
+                  context,
+                  message: 'Connexion perdue',
+                  style: DeusNativeToastStyle.error,
+                  actionLabel: 'Réessayer',
+                  onAction: () => _log('Toast → Réessayer'),
+                );
+                _log('Toast erreur');
+              },
+            ),
+            DeusNativeButton(
+              label: 'Gradient',
+              systemImage: 'sparkles',
+              style: DeusNativeButtonStyle.filled,
+              onPressed: () {
+                DeusNativeToast.show(
+                  context,
+                  message: 'Nouvel objectif atteint',
+                  systemImage: 'sparkles',
+                  gradientColors: const [
+                    Color(0xFF5E5CE6),
+                    Color(0xFFBF5AF2),
+                    Color(0xFF0A84FF),
+                  ],
+                  actionLabel: 'Voir',
+                  onAction: () => _log('Toast → Voir'),
+                );
+                _log('Toast gradient');
+              },
+            ),
+          ],
+        );
       case 'alert':
         return DeusNativeButton(
           label: 'Afficher AlertDialog natif',

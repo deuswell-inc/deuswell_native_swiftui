@@ -206,6 +206,12 @@ public class DeuswellNativeSwiftuiPlugin: NSObject, FlutterPlugin, DeuswellNativ
       model: { DeusChipGroupModel() },
       content: { DeusChipGroupSwiftUIView(model: $0) }
     )
+    register(
+      registrar: registrar,
+      viewType: "deuswell_native_swiftui/toast",
+      model: { DeusToastModel() },
+      content: { DeusToastSwiftUIView(model: $0) }
+    )
     registrar.register(
       NativeNavigationBarFactory(messenger: messenger),
       withId: "deuswell_native_swiftui/navigation_bar"

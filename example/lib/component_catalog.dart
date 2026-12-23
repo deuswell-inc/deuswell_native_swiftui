@@ -495,6 +495,24 @@ const List<CatalogEntry> kCatalogEntries = [
 );''',
   ),
   CatalogEntry(
+    id: 'toast',
+    name: 'DeusNativeToast',
+    category: CatalogCategory.modals,
+    nativeApi: 'SwiftUI .glassEffect Capsule',
+    iosMin: 'iOS 15+ / 26+',
+    icon: CupertinoIcons.chat_bubble_fill,
+    summary:
+        'Snackbar / toast flottant Liquid Glass avec icône, message, action optionnelle et fermeture par glissement vers le bas.',
+    effects: 'Liquid Glass iOS 26+, apparition en ressort, haptique léger et auto-fermeture.',
+    codeSnippet: '''DeusNativeToast.show(
+  context,
+  message: 'Aliment enregistré',
+  style: DeusNativeToastStyle.success,
+  actionLabel: 'Annuler',
+  onAction: () {},
+);''',
+  ),
+  CatalogEntry(
     id: 'popover',
     name: 'DeusNativePopover',
     category: CatalogCategory.modals,
