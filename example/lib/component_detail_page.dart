@@ -32,6 +32,8 @@ class _ComponentDetailPageState extends State<ComponentDetailPage> {
   double _stepperVal = 3;
   Color _colorVal = CupertinoColors.systemIndigo;
   String _selectedId = 'swiftui';
+  String _sidebarId = 'home';
+  bool _sidebarCollapsed = false;
   String _activeIcon = 'grid';
   DateTime _dateVal = DateTime.now();
   List<DateTime> _multiDates = [DateTime.now()];
@@ -802,6 +804,91 @@ class _ComponentDetailPageState extends State<ComponentDetailPage> {
               onItemTap: (id) => _log('Tap → $id'),
             ),
           ],
+        );
+      case 'sidebar':
+        return SizedBox(
+          height: 360,
+          child: Stack(
+            children: [
+              Positioned.fill(
+                child: AnimatedPadding(
+                  duration: const Duration(milliseconds: 360),
+                  curve: Curves.easeOutCubic,
+                  padding: EdgeInsets.only(
+                    left: _sidebarCollapsed ? 0 : 228,
+                    top: _sidebarCollapsed ? 62 : 0,
+                  ),
+                  child: Center(
+                    child: Text(
+                      'Sélection :\n$_sidebarId\n(${_sidebarCollapsed ? 'App Bar' : 'Sidebar'})',
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(fontSize: 14),
+                    ),
+                  ),
+                ),
+              ),
+              Positioned(
+                top: 0,
+                left: 0,
+                right: _sidebarCollapsed ? 0 : null,
+                bottom: _sidebarCollapsed ? null : 0,
+                child: DeusNativeSidebar(
+                  title: 'Workspace',
+                  width: _sidebarCollapsed ? null : 220,
+                  height: _sidebarCollapsed ? 58 : 360,
+                  showSearch: true,
+                  collapsible: true,
+                  isCollapsed: _sidebarCollapsed,
+                  onCollapsedChanged: (collapsed) {
+                    setState(() => _sidebarCollapsed = collapsed);
+                    _log(
+                      collapsed
+                          ? 'Sidebar réduite → App Bar'
+                          : 'App Bar → Sidebar',
+                    );
+                  },
+                  selectedId: _sidebarId,
+                  items: const [
+                    DeusNativeSidebarItem(
+                      id: 'home',
+                      title: 'Accueil',
+                      systemImage: 'house.fill',
+                    ),
+                    DeusNativeSidebarItem(
+                      id: 'inbox',
+                      title: 'Boîte',
+                      systemImage: 'tray.fill',
+                      badge: '4',
+                      section: 'Favoris',
+                    ),
+                    DeusNativeSidebarItem(
+                      id: 'starred',
+                      title: 'Favoris',
+                      systemImage: 'star.fill',
+                      section: 'Favoris',
+                    ),
+                    DeusNativeSidebarItem(
+                      id: 'projects',
+                      title: 'Projets',
+                      systemImage: 'folder.fill',
+                      section: 'Espace',
+                    ),
+                    DeusNativeSidebarItem(
+                      id: 'settings',
+                      title: 'Réglages',
+                      systemImage: 'gearshape.fill',
+                      section: 'Espace',
+                    ),
+                  ],
+                  onSelected: (id) {
+                    setState(() => _sidebarId = id);
+                    _log('Sidebar → $id');
+                  },
+                  onSearchChanged: (q) => _log('Sidebar search → $q'),
+                ),
+              ),
+            ],
+          ),
         );
       case 'tab_bar_styles':
         return Column(

@@ -208,6 +208,12 @@ public class DeuswellNativeSwiftuiPlugin: NSObject, FlutterPlugin, DeuswellNativ
     )
     register(
       registrar: registrar,
+      viewType: "deuswell_native_swiftui/sidebar",
+      model: { DeusSidebarModel() },
+      content: { DeusSidebarSwiftUIView(model: $0) }
+    )
+    register(
+      registrar: registrar,
       viewType: "deuswell_native_swiftui/toast",
       model: { DeusToastModel() },
       content: { DeusToastSwiftUIView(model: $0) }

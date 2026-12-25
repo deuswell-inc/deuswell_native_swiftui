@@ -353,6 +353,27 @@ const List<CatalogEntry> kCatalogEntries = [
 )''',
   ),
   CatalogEntry(
+    id: 'sidebar',
+    name: 'DeusNativeSidebar',
+    category: CatalogCategory.navigation,
+    nativeApi: 'SwiftUI List(.sidebar)',
+    iosMin: 'iOS 15+ / 26+',
+    icon: CupertinoIcons.sidebar_left,
+    summary:
+        'Sidebar native SwiftUI pour iPad / tablette avec sections groupées, SF Symbols, badges et recherche intégrée.',
+    effects: 'Chrome Liquid Glass iOS 26+, repli matériel iOS 15–25 et haptique de sélection.',
+    codeSnippet: '''DeusNativeSidebar(
+  title: 'Workspace',
+  selectedId: selected,
+  showSearch: true,
+  items: const [
+    DeusNativeSidebarItem(id: 'home', title: 'Accueil', systemImage: 'house.fill'),
+    DeusNativeSidebarItem(id: 'inbox', title: 'Boîte', systemImage: 'tray.fill', badge: '4', section: 'Favoris'),
+  ],
+  onSelected: (id) => setState(() => selected = id),
+)''',
+  ),
+  CatalogEntry(
     id: 'tab_bar_styles',
     name: 'DeusNativeTabBar Styles',
     category: CatalogCategory.navigation,
